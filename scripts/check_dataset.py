@@ -2,7 +2,8 @@
 Task 1: Inspect a LabelImg dataset. This script only READS. It never changes your files.
 
 Usage:
-    python scripts/check_dataset.py "C:/path/to/your/images_folder"
+    python scripts/check_dataset.py "C:/path/to/images" "C:/path/to/labels"
+(The second folder is optional. Use it when labels are stored apart from images.)
 """
 import sys
 from pathlib import Path
@@ -23,9 +24,10 @@ def main():
 
     # 1. Find images and annotation files (searches sub-folders too)
     images = [p for p in folder.rglob("*") if p.suffix.lower() in IMAGE_TYPES]
-    xml_files = [p for p in folder.rglob("*.xml")]
-    txt_files = [p for p in folder.rglob("*.txt") if p.name.lower() != "classes.txt"]
-    classes_file = list(folder.rglob("classes.txt"))
+    label_folder = Path(sys.argv[2]) if len(sys.argv) > 2 else folder
+    xml_files = [p for p in label_folder.rglob("*.xml")]
+    txt_files = [p for p in label_folder.rglob("*.txt") if p.name.lower() != "classes.txt"]
+    classes_file = list(label_folder.rglob("classes.txt")) or list(folder.rglob("classes.txt"))
 
     print(f"Images found:          {len(images)}")
     print(f"Pascal VOC .xml files: {len(xml_files)}")
@@ -53,7 +55,7 @@ def main():
     names_seen = set()
 
     for img in images:
-        ann = img.with_suffix(ann_ext)
+        ann = label_folder / (img.stem + ann_ext)
         if not ann.exists():
             problems.append(f"MISSING annotation: {img.name}")
             continue
@@ -93,9 +95,9 @@ def main():
             boxes_per_image.append(len(lines))
 
     # 3. Annotation files that have no image
-    image_stems = {p.with_suffix("").name for p in images}
+    image_stems = {p.stem for p in images}
     for a in (xml_files if fmt == "xml" else txt_files):
-        if a.with_suffix("").name not in image_stems:
+        if a.stem not in image_stems:
             problems.append(f"Annotation has no image: {a.name}")
 
     # 4. Report
