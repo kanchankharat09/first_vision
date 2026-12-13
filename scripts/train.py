@@ -4,8 +4,7 @@ Task 3: Fine-tune a pretrained YOLO model on your elephant / dog / cat dataset.
 Usage:
     python scripts/train.py "C:\\my_projcet\\first_vision\\yolo_dataset_v2\\data.yaml"
 
-Results are saved in:  runs/first_vision/train/
-Best model weights:    runs/first_vision/train/weights/best.pt
+The script prints the exact folder where results and weights (best.pt) are saved.
 """
 import sys
 from pathlib import Path
@@ -39,8 +38,11 @@ def main():
     )
 
     # Test the best model on the TEST images (the model never trained on these).
-    best = YOLO("runs/first_vision/train/weights/best.pt")
-    metrics = best.val(data=str(data_yaml), split="test", project="runs/first_vision", name="test", exist_ok=True)
+    # Ultralytics decides the real save folder, so we ask it instead of guessing the path.
+    best_path = model.trainer.best
+    print("\nBest weights saved at:", best_path)
+    best = YOLO(str(best_path))
+    metrics = best.val(data=str(data_yaml), split="test", project=str(Path(best_path).parent.parent.parent), name="test", exist_ok=True)
 
     print("\n===== TEST RESULTS (only 12 test images, so treat as rough) =====")
     print(f"Precision: {metrics.box.mp:.2f}")
