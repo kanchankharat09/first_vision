@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+runs/
+yolo_dataset*/
+*.pt
