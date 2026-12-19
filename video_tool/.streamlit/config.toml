@@ -1,0 +1,6 @@
+[server]
+# allow bigger video uploads (value is in MB)
+maxUploadSize = 2000
+
+[browser]
+gatherUsageStats = false

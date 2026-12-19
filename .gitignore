@@ -5,3 +5,5 @@ venv/
 runs/
 yolo_dataset*/
 *.pt
+video_tool/work/
+video_tool/merged_dataset/
