@@ -189,7 +189,7 @@ with tab2:
         columns = st.columns(4)
         for number, path in enumerate(shown):
             with columns[number % 4]:
-                st.image(str(path), caption=path.name, use_container_width=True)
+                st.image(str(path), caption=path.name, width="stretch")
                 st.checkbox("Select", value=path.name in st.session_state.selected,
                             key="box_" + path.name, on_change=toggle_one, args=(path.name,))
 
