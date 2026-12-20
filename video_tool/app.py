@@ -2,6 +2,7 @@
 
 Run:  streamlit run app.py
 """
+import re
 import shutil
 from pathlib import Path
 
@@ -21,7 +22,8 @@ st.caption("Extract frames from a video, pick the good ones, then label them you
 
 # ---------- memory kept between button clicks ----------
 if "frames" not in st.session_state:
-    st.session_state.frames = []      # list of frame file paths
+    # after a browser refresh, pick up the frames that are still saved in the work folder
+    st.session_state.frames = sorted(FRAMES_DIR.glob("*.jpg")) if FRAMES_DIR.exists() else []
 if "selected" not in st.session_state:
     st.session_state.selected = set() # names of the selected frames
 
@@ -74,6 +76,27 @@ def delete_unselected():
     delete_frames([p for p in st.session_state.frames if p.name not in st.session_state.selected])
 
 
+def next_video_number():
+    """1 for the first video, then 2, 3, ... (looks at the frame files saved in the work folder)."""
+    highest = 0
+    if FRAMES_DIR.exists():
+        for path in FRAMES_DIR.iterdir():
+            match = re.match(r"video(\d+)_", path.name)
+            if match:
+                highest = max(highest, int(match.group(1)))
+    return highest + 1
+
+
+def clear_all_frames():
+    """Delete every frame in the work folder and start fresh."""
+    if FRAMES_DIR.exists():
+        shutil.rmtree(FRAMES_DIR)
+    st.session_state.frames = []
+    st.session_state.selected = set()
+    for key in [k for k in st.session_state if k.startswith("box_")]:
+        del st.session_state[key]
+
+
 tab1, tab2, tab3, tab4 = st.tabs(
     ["1. Video and extract", "2. Review frames", "3. Save images", "4. Merge and check"])
 
@@ -106,6 +129,9 @@ with tab1:
         strictness = st.slider("How different must two frames be? (higher removes more)",
                                1, 30, 6, key="extract_strictness")
 
+    st.button("Clear all extracted frames", on_click=clear_all_frames,
+              help="Deletes the frames of ALL videos in the work folder. Saved new_images are not touched.")
+
     if st.button("Extract frames", type="primary"):
         try:
             if source == "YouTube link" and not url.strip():
@@ -125,18 +151,14 @@ with tab1:
             st.write(f"Video length: {info['duration']:.0f} seconds, "
                      f"{info['width']}x{info['height']}, {info['fps']:.1f} fps")
 
-            # 2. clear old work frames (only the temporary work folder)
-            if FRAMES_DIR.exists():
-                shutil.rmtree(FRAMES_DIR)
-            st.session_state.frames = []
-            st.session_state.selected = set()
-            for key in [k for k in st.session_state if k.startswith("box_")]:
-                del st.session_state[key]
+            # 2. keep the frames of earlier videos, and give this video its own name (video1, video2, ...)
+            video_number = next_video_number()
 
             # 3. extract
             bar = st.progress(0.0, text="Extracting frames...")
             frames = extract_frames(video_path, interval, RESOLUTIONS[resolution], FRAMES_DIR,
-                                    lambda f: bar.progress(f, text="Extracting frames..."))
+                                    lambda f: bar.progress(f, text="Extracting frames..."),
+                                    f"video{video_number}")
             bar.empty()
             extracted = len(frames)
 
@@ -148,9 +170,10 @@ with tab1:
                     removed += 1
                 frames = [p for p in frames if p.exists()]
 
-            st.session_state.frames = frames
-            st.success(f"Extracted {extracted} frames, removed {removed} near-duplicates, "
-                       f"{len(frames)} left. Open the 'Review frames' tab.")
+            st.session_state.frames = st.session_state.frames + frames   # add to the old ones
+            st.success(f"Video {video_number}: extracted {extracted} frames, removed {removed} "
+                       f"near-duplicates, {len(frames)} added. Total frames now: "
+                       f"{len(st.session_state.frames)}. Open the 'Review frames' tab.")
         except VideoError as error:
             st.error(str(error))
         except Exception as error:
