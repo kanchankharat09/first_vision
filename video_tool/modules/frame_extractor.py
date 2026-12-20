@@ -4,11 +4,13 @@ import cv2
 from modules.video_source import VideoError, get_video_info
 
 
-def extract_frames(video_path, interval_seconds, max_width, out_folder, progress_callback=None):
+def extract_frames(video_path, interval_seconds, max_width, out_folder, progress_callback=None,
+                   name_prefix="video1"):
     """Save frames into out_folder and return the list of saved file paths.
 
     max_width: resize so the picture is at most this wide. Use None to keep the original size.
     progress_callback(fraction): number between 0 and 1.
+    name_prefix: starts every file name (video1, video2, ...) so frames of different videos never clash.
     """
     if interval_seconds <= 0:
         raise VideoError("The interval must be bigger than 0 seconds.")
@@ -34,7 +36,7 @@ def extract_frames(video_path, interval_seconds, max_width, out_folder, progress
             new_size = (max_width, int(frame.shape[0] * ratio))
             frame = cv2.resize(frame, new_size, interpolation=cv2.INTER_AREA)
 
-        path = out_folder / f"frame_{len(saved) + 1:05d}.jpg"
+        path = out_folder / f"{name_prefix}_frame_{len(saved) + 1:05d}.jpg"
         cv2.imwrite(str(path), frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
         saved.append(path)
 
