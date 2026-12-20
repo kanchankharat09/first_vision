@@ -22,7 +22,8 @@ st.caption("Extract frames from a video, pick the good ones, then label them you
 
 # ---------- memory kept between button clicks ----------
 if "frames" not in st.session_state:
-    st.session_state.frames = []      # list of frame file paths
+    # after a browser refresh, pick up the frames that are still saved in the work folder
+    st.session_state.frames = sorted(FRAMES_DIR.glob("*.jpg")) if FRAMES_DIR.exists() else []
 if "selected" not in st.session_state:
     st.session_state.selected = set() # names of the selected frames
 
@@ -76,12 +77,13 @@ def delete_unselected():
 
 
 def next_video_number():
-    """1 for the first video, then 2, 3, ... (looks at the frame names already in use)."""
+    """1 for the first video, then 2, 3, ... (looks at the frame files saved in the work folder)."""
     highest = 0
-    for path in st.session_state.frames:
-        match = re.match(r"video(\d+)_", path.name)
-        if match:
-            highest = max(highest, int(match.group(1)))
+    if FRAMES_DIR.exists():
+        for path in FRAMES_DIR.iterdir():
+            match = re.match(r"video(\d+)_", path.name)
+            if match:
+                highest = max(highest, int(match.group(1)))
     return highest + 1
 
 
